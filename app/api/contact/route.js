@@ -71,7 +71,8 @@ export async function POST(request) {
       const resend = new Resend(process.env.RESEND_API_KEY);
       const { error: sendError } = await resend.emails.send({
         from: process.env.RESEND_FROM_EMAIL,
-        to: process.env.CONTACT_TO_EMAIL,
+        // CONTACT_TO_EMAIL may hold several addresses separated by commas.
+        to: process.env.CONTACT_TO_EMAIL.split(",").map((a) => a.trim()).filter(Boolean),
         replyTo: cleaned.value.email,
         subject: `Website contact from ${cleaned.value.email}`,
         text: [
