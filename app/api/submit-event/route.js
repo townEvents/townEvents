@@ -95,6 +95,8 @@ export async function POST(request) {
           `Email: ${s.contact_email || "(not given)"}`,
           `Phone: ${s.contact_phone || "(not given)"}`,
           "",
+          `Review and approve it here (works on a phone): ${process.env.NEXT_PUBLIC_SITE_URL || "https://www.rutherfordbulletin.com"}/admin`,
+          "",
           "--",
           "Saved in the event_submissions table. It is not on the site until you approve it.",
         ].join("\n"),
