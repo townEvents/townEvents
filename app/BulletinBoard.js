@@ -335,7 +335,7 @@ export default function Bulletin() {
           {/* Stays empty unless Cloudflare needs the visitor to confirm they're human. */}
           <div ref={turnstileContainerRef}></div>
           <ul style={{ display: "flex", flexWrap: "wrap", gap: "0 16px", listStyle: "none", margin: "7px 0 0", padding: 0, fontSize: 13 }}>
-            {["Free, always", "One email a week, nothing else", "Unsubscribe in one click"].map((t) => (
+            {["Free Forever", "No Spam", "Unsub any time"].map((t) => (
               <li key={t}>
                 <span aria-hidden="true" style={{ color: "#3F5443", fontWeight: 700, marginRight: 4 }}>
                   ✓
@@ -373,7 +373,7 @@ export default function Bulletin() {
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 18, alignItems: "center" }}>
           <input
             type="text"
-            placeholder="Search notices…"
+            placeholder="Search Events…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{ flex: "1 1 200px", padding: "10px 12px", border: "1.5px solid #2B2420", borderRadius: 3, background: "#FBF7EB", fontFamily: "'Source Serif 4', serif", fontSize: 15 }}
