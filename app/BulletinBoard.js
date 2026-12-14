@@ -335,7 +335,7 @@ export default function Bulletin() {
           {/* Stays empty unless Cloudflare needs the visitor to confirm they're human. */}
           <div ref={turnstileContainerRef}></div>
           <ul style={{ display: "flex", flexWrap: "wrap", gap: "0 16px", listStyle: "none", margin: "7px 0 0", padding: 0, fontSize: 13 }}>
-            {["Free Forever", "No Spam", "Unsub any time"].map((t) => (
+            {["Free Forever", "No Spam", "Unsubscribe Anytime"].map((t) => (
               <li key={t}>
                 <span aria-hidden="true" style={{ color: "#3F5443", fontWeight: 700, marginRight: 4 }}>
                   ✓
