@@ -3,6 +3,8 @@ import { Analytics } from "@vercel/analytics/next";
 export const metadata = {
   title: "Rutherford Bulletin",
   description: "What's happening in Rutherford, NJ and the surrounding towns.",
+  // Name, colors and icons used when someone adds the site to their home screen.
+  manifest: "/manifest.webmanifest",
 };
 
 export default function RootLayout({ children }) {

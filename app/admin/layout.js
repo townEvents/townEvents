@@ -3,6 +3,8 @@
 export const metadata = {
   title: "Admin - Rutherford Bulletin",
   robots: { index: false, follow: false },
+  // Without this, saving /admin to a home screen would open the public site.
+  manifest: null,
 };
 
 export default function AdminLayout({ children }) {
