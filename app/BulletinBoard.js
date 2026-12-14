@@ -284,6 +284,8 @@ export default function Bulletin() {
           .be-card { transition: transform 0.15s ease; }
           .be-card:hover { transform: translateY(-2px) rotate(0deg) !important; }
         }
+        .be-signup { width: 75%; margin: 0 auto 20px; }
+        @media (max-width: 640px) { .be-signup { width: 100%; } }
       `}</style>
 
       <header style={{ borderBottom: "3px double #2B2420", padding: "28px 20px 18px", background: "#E8DFC4" }}>
@@ -301,6 +303,65 @@ export default function Bulletin() {
       </header>
 
       <main style={{ maxWidth: 960, margin: "0 auto", padding: "24px 20px 60px" }}>
+        <section
+          className="be-signup"
+          style={{
+            background: "#E8DFC4",
+            border: "2px solid #2B2420",
+            borderRadius: 10,
+            padding: "10px 14px 8px",
+            boxShadow: "4px 5px 7px rgba(43,36,32,0.38)",
+          }}
+        >
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 14px" }}>
+            <h2 style={{ fontFamily: "'Special Elite', monospace", fontWeight: 400, fontSize: 18, margin: 0 }}>Get the Monday roundup</h2>
+            <form onSubmit={handleSubscribe} style={{ display: "flex", gap: 8, flex: "1 1 280px" }}>
+              <input
+                type="email"
+                aria-label="Your email address"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setSubStatus("");
+                }}
+                style={{ flex: 1, minWidth: 0, padding: "7px 10px", border: "2px solid #2B2420", borderRadius: 7, background: "#FBF7EB", fontFamily: "'Source Serif 4', serif", fontSize: 14 }}
+              />
+              <button type="submit" className="be-btn" style={{ background: "#3F5443", color: "#F4EEDB", padding: "7px 18px", borderRadius: 7, fontSize: 15, fontWeight: 700, whiteSpace: "nowrap" }}>
+                Sign me up
+              </button>
+            </form>
+          </div>
+          {/* Stays empty unless Cloudflare needs the visitor to confirm they're human. */}
+          <div ref={turnstileContainerRef}></div>
+          <ul style={{ display: "flex", flexWrap: "wrap", gap: "0 16px", listStyle: "none", margin: "7px 0 0", padding: 0, fontSize: 13 }}>
+            {["Free, always", "One email a week, nothing else", "Unsubscribe in one click"].map((t) => (
+              <li key={t}>
+                <span aria-hidden="true" style={{ color: "#3F5443", fontWeight: 700, marginRight: 4 }}>
+                  ✓
+                </span>
+                {t}
+              </li>
+            ))}
+          </ul>
+          <p style={{ fontSize: 10.5, color: "#8A7E68", margin: "2px 0 0" }}>
+            Weekly event summaries may include sponsored content.
+          </p>
+          {subStatus === "success" && (
+            <div style={{ marginTop: 8, fontSize: 13, color: "#3F5443" }} role="status">
+              <p style={{ margin: 0 }}>You're on the list — welcome!</p>
+              <p style={{ margin: "6px 0 0", color: "#2B2420" }}>
+                You signed up with the following email address:{" "}
+                <strong style={{ overflowWrap: "anywhere" }}>{signedUpEmail}</strong>
+              </p>
+              <p style={{ margin: "4px 0 0", color: "#5A5040" }}>Doesn't look right? Just sign up again with the correct address.</p>
+            </div>
+          )}
+          {subStatus === "duplicate" && <p style={{ margin: "8px 0 0", fontSize: 13, color: "#5A5040" }}>That email's already signed up.</p>}
+          {subStatus === "invalid" && <p style={{ margin: "8px 0 0", fontSize: 13, color: "#9A3324" }}>That doesn't look like a valid email.</p>}
+          {subStatus === "error" && <p style={{ margin: "8px 0 0", fontSize: 13, color: "#9A3324" }}>Something went wrong — try again in a moment.</p>}
+        </section>
+
         {loadError && !showPartners && (
           <div style={{ background: "#F3D9D9", border: "1px solid #9A3324", padding: "10px 14px", borderRadius: 3, marginBottom: 16, fontSize: 14 }}>
             Couldn't load events right now. Check back in a bit.
@@ -480,60 +541,6 @@ export default function Bulletin() {
               </section>
             ))
           ))}
-
-        <section
-          style={{
-            marginTop: 48,
-            background: "#E8DFC4",
-            border: "1.5px solid #2B2420",
-            borderRadius: 4,
-            padding: "22px 24px",
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 20,
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <div style={{ maxWidth: 420 }}>
-            <h3 style={{ fontFamily: "'Special Elite', monospace", fontSize: 18, margin: "0 0 4px" }}>Get it in your inbox</h3>
-            <p style={{ fontSize: 13.5, color: "#5A5040", margin: 0, lineHeight: 1.4 }}>
-              A weekly roundup of what's coming up, every Monday morning.
-            </p>
-          </div>
-          <form onSubmit={handleSubscribe} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <div ref={turnstileContainerRef}></div>
-            <input
-              type="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setSubStatus("");
-              }}
-              style={{ padding: "10px 12px", border: "1.5px solid #2B2420", borderRadius: 3, background: "#FBF7EB", fontFamily: "'Source Serif 4', serif", fontSize: 14, minWidth: 220 }}
-            />
-            <button type="submit" className="be-btn" style={{ background: "#3F5443", color: "#F4EEDB", padding: "10px 18px", borderRadius: 3, fontSize: 13.5, fontWeight: 600 }}>
-              Subscribe
-            </button>
-          </form>
-          {subStatus === "success" && (
-            <div style={{ width: "100%", fontSize: 13, color: "#3F5443" }} role="status">
-              <p style={{ margin: 0 }}>You're on the list — welcome!</p>
-              <p style={{ margin: "6px 0 0", color: "#2B2420" }}>
-                You signed up with the following email address:{" "}
-                <strong style={{ overflowWrap: "anywhere" }}>{signedUpEmail}</strong>
-              </p>
-              <p style={{ margin: "4px 0 0", color: "#5A5040" }}>Doesn't look right? Just sign up again with the correct address.</p>
-            </div>
-          )}
-          {subStatus === "duplicate" && <p style={{ width: "100%", margin: 0, fontSize: 13, color: "#5A5040" }}>That email's already signed up.</p>}
-          {subStatus === "invalid" && <p style={{ width: "100%", margin: 0, fontSize: 13, color: "#9A3324" }}>That doesn't look like a valid email.</p>}
-          {subStatus === "error" && <p style={{ width: "100%", margin: 0, fontSize: 13, color: "#9A3324" }}>Something went wrong — try again in a moment.</p>}
-        </section>
-        <p style={{ fontSize: 11.5, color: "#8A7E68", marginTop: 8 }}>
-          Email signups will be used to send weekly event summaries, which may include sponsored content.
-        </p>
       </main>
 
       <footer style={{ borderTop: "1.5px solid #B8A576", padding: "18px 20px 28px", background: "#E8DFC4" }}>
