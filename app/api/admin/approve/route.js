@@ -5,7 +5,7 @@ import { todayStrEastern } from "../../../../lib/dates";
 
 // "Approve" button: publishes one submission to the live events table using the
 // values currently in the page's edit boxes (so cleanup and hand edits both
-// count), then removes the submission. Every field is checked again here; the
+// count), one listing per date, then removes the submission. Every field is checked again here; the
 // page's own checks are only a convenience.
 //
 // The submission is first "claimed" (marked accepted) in one step, so a
@@ -39,18 +39,21 @@ export async function POST(request) {
   if (claimError) return adminJson({ error: "Couldn't update that submission." }, 500);
   if (!claimed || claimed.length === 0) return adminJson({ error: "That submission was already handled." }, 404);
 
-  const { error: insertError } = await supabaseAdmin.from("events").insert({
+  // One listing per date, added in a single insert so it's all or nothing.
+  const sourceUrl = tidyLink(claimed[0].url);
+  const rows = f.dates.map(({ date, time }) => ({
     title: f.title,
     description: f.description,
-    date: f.date,
-    time: f.time,
+    date,
+    time,
     town: f.town,
     location: f.location,
     category: f.category,
     status: "approved",
     source: "manual",
-    source_url: tidyLink(claimed[0].url),
-  });
+    source_url: sourceUrl,
+  }));
+  const { error: insertError } = await supabaseAdmin.from("events").insert(rows);
   if (insertError) {
     await supabaseAdmin.from("event_submissions").update({ status: "new" }).eq("id", body.id);
     console.error("Admin approve failed:", insertError.message);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { CATEGORIES, CORE_TOWNS } from "../../lib/adminEvent";
+import { CATEGORIES, CORE_TOWNS, MAX_DATES } from "../../lib/adminEvent";
 
 // Private page for reviewing the events people submit, from a phone or a
 // computer. Everything is checked again on the server; the checks here are
@@ -140,6 +140,7 @@ function SubmissionCard({ sub, onDone, onSignedOut }) {
     town: sub.town_guess || "Rutherford",
     location: sub.location || "",
     category: "Other",
+    extra_dates: [], // other dates for the same event, each { date, time }
   };
   const [form, setForm] = useState(initial);
   const [before, setBefore] = useState(null); // the form as it was before Clean up, for Undo
@@ -151,6 +152,20 @@ function SubmissionCard({ sub, onDone, onSignedOut }) {
     setForm((f) => ({ ...f, [name]: value }));
   }
 
+  function addDate() {
+    setForm((f) => ({ ...f, extra_dates: [...f.extra_dates, { date: "", time: f.time }] }));
+  }
+
+  function setExtraDate(index, name, value) {
+    setForm((f) => ({ ...f, extra_dates: f.extra_dates.map((x, i) => (i === index ? { ...x, [name]: value } : x)) }));
+  }
+
+  function removeDate(index) {
+    setForm((f) => ({ ...f, extra_dates: f.extra_dates.filter((_, i) => i !== index) }));
+  }
+
+  const dateCount = form.extra_dates.length + 1;
+
   async function handleCleanup() {
     setBusy("cleanup");
     setError("");
@@ -159,7 +174,12 @@ function SubmissionCard({ sub, onDone, onSignedOut }) {
     if (r.status === 401) return onSignedOut();
     if (!r.ok) return setError(r.data.error || "Cleanup didn't work.");
     setBefore(form);
-    setForm((f) => ({ ...f, ...r.data.fields }));
+    // If cleanup finds no extra dates, keep any that were added by hand.
+    setForm((f) => {
+      const next = { ...f, ...r.data.fields };
+      if (!next.extra_dates || next.extra_dates.length === 0) next.extra_dates = f.extra_dates;
+      return next;
+    });
     setNotes(r.data.notes || "Cleaned up. Look it over, then approve.");
   }
 
@@ -181,7 +201,7 @@ function SubmissionCard({ sub, onDone, onSignedOut }) {
       setBusy("");
       return setError(r.data.error || "Couldn't approve that one.");
     }
-    onDone(sub.id, `Approved: ${form.title}` + (r.data.warning ? ` (${r.data.warning})` : ""));
+    onDone(sub.id, `Approved: ${form.title}` + (dateCount > 1 ? `, on ${dateCount} dates` : "") + (r.data.warning ? ` (${r.data.warning})` : ""));
   }
 
   async function handleReject() {
@@ -261,6 +281,37 @@ function SubmissionCard({ sub, onDone, onSignedOut }) {
         </div>
       </div>
 
+      {form.extra_dates.map((x, i) => (
+        <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Field label={`Date ${i + 2}`}>
+              <input type="date" aria-label={`Date ${i + 2}`} value={x.date} onChange={(e) => setExtraDate(i, "date", e.target.value)} style={inputStyle} />
+            </Field>
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Field label="Time">
+              <input placeholder="7:00 PM" aria-label={`Time for date ${i + 2}`} value={x.time} maxLength={30} onChange={(e) => setExtraDate(i, "time", e.target.value)} style={inputStyle} />
+            </Field>
+          </div>
+          <button
+            type="button"
+            onClick={() => removeDate(i)}
+            aria-label={`Remove date ${i + 2}`}
+            style={{ background: "none", border: "none", color: C.red, fontSize: 24, lineHeight: 1, cursor: "pointer", padding: "0 4px", marginBottom: 23 }}
+          >
+            ×
+          </button>
+        </div>
+      ))}
+
+      {dateCount < MAX_DATES && (
+        <p style={{ margin: "-2px 0 14px" }}>
+          <button type="button" onClick={addDate} style={{ background: "none", border: "none", padding: 0, color: C.green, fontWeight: 600, textDecoration: "underline", cursor: "pointer", fontSize: 14.5 }}>
+            + Add another date
+          </button>
+        </p>
+      )}
+
       <Field label="Town">
         <input list="admin-towns" value={form.town} maxLength={60} onChange={(e) => setField("town", e.target.value)} style={inputStyle} />
       </Field>
@@ -305,7 +356,7 @@ function SubmissionCard({ sub, onDone, onSignedOut }) {
       </div>
       <div style={{ display: "flex", gap: 10 }}>
         <button type="button" onClick={handleApprove} disabled={working} style={buttonStyle("approve", working)}>
-          {busy === "approve" ? "Approving…" : "Approve"}
+          {busy === "approve" ? "Approving…" : dateCount > 1 ? `Approve ${dateCount} events` : "Approve"}
         </button>
         <button type="button" onClick={handleReject} disabled={working} style={buttonStyle("reject", working)}>
           {busy === "reject" ? "Deleting…" : "Reject"}

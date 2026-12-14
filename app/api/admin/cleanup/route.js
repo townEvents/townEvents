@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { getSupabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { adminJson, guardAdmin, readJsonBody } from "../../../../lib/adminAuth";
-import { CLEANUP_SYSTEM_PROMPT, buildSuggestion, isUuid, parseCleanupJson } from "../../../../lib/adminEvent";
+import { CLEANUP_SYSTEM_PROMPT, buildSuggestion, findDuplicates, isUuid, parseCleanupJson } from "../../../../lib/adminEvent";
 import { todayStrEastern } from "../../../../lib/dates";
 
 // "Clean up" button: asks Claude for a tidied version of one submission and
@@ -71,5 +71,20 @@ export async function POST(request) {
   const parsed = parseCleanupJson(text);
   if (!parsed) return adminJson({ error: "The cleanup helper's answer couldn't be read. Try again." }, 502);
 
-  return adminJson(buildSuggestion(parsed, original, today));
+  const suggestion = buildSuggestion(parsed, original, today);
+
+  // The "might already be on the calendar" warning on the card only covers the
+  // submitted date, so check any extra dates here. A failed lookup just means
+  // no warning.
+  const extraDates = suggestion.fields.extra_dates.map((x) => x.date);
+  if (extraDates.length) {
+    const { data: events } = await supabaseAdmin.from("events").select("title, date").in("date", extraDates);
+    const matches = extraDates.flatMap((date) => findDuplicates(suggestion.fields.title, date, events));
+    if (matches.length) {
+      const list = matches.map((e) => `${e.title} (${e.date})`).join("; ");
+      suggestion.notes = `${suggestion.notes ? suggestion.notes + " " : ""}Might already be on the calendar: ${list}.`;
+    }
+  }
+
+  return adminJson(suggestion);
 }
