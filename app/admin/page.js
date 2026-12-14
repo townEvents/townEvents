@@ -282,25 +282,27 @@ function SubmissionCard({ sub, onDone, onSignedOut }) {
       </div>
 
       {form.extra_dates.map((x, i) => (
-        <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
+        <div key={i} style={{ display: "flex", gap: 10 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <Field label={`Date ${i + 2}`}>
               <input type="date" aria-label={`Date ${i + 2}`} value={x.date} onChange={(e) => setExtraDate(i, "date", e.target.value)} style={inputStyle} />
             </Field>
           </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <Field label="Time">
-              <input placeholder="7:00 PM" aria-label={`Time for date ${i + 2}`} value={x.time} maxLength={30} onChange={(e) => setExtraDate(i, "time", e.target.value)} style={inputStyle} />
-            </Field>
+          <div style={{ flex: 1, minWidth: 0, marginBottom: 12 }}>
+            {/* Not a <label>: a label around the Remove button would press it when "Time" is tapped. */}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+              <span style={labelStyle}>Time</span>
+              <button
+                type="button"
+                onClick={() => removeDate(i)}
+                aria-label={`Remove date ${i + 2}`}
+                style={{ background: "none", border: "none", padding: 0, color: C.red, fontSize: 12.5, fontWeight: 600, lineHeight: 1, textDecoration: "underline", cursor: "pointer" }}
+              >
+                Remove
+              </button>
+            </div>
+            <input placeholder="7:00 PM" aria-label={`Time for date ${i + 2}`} value={x.time} maxLength={30} onChange={(e) => setExtraDate(i, "time", e.target.value)} style={inputStyle} />
           </div>
-          <button
-            type="button"
-            onClick={() => removeDate(i)}
-            aria-label={`Remove date ${i + 2}`}
-            style={{ background: "none", border: "none", color: C.red, fontSize: 24, lineHeight: 1, cursor: "pointer", padding: "0 4px", marginBottom: 23 }}
-          >
-            ×
-          </button>
         </div>
       ))}
 
