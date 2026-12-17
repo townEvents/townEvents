@@ -13,8 +13,12 @@ create table public.scan_counts (
   visits bigint not null default 0,
   signups bigint not null default 0,
   first_seen timestamptz not null default now(),
-  last_seen timestamptz not null default now()
+  last_seen timestamptz not null default now(),
+  notes text -- free text, filled in by hand: which business this code belongs to
 );
+
+-- Added 2026-12-17 to a table that already existed (run once, safe to repeat):
+-- alter table public.scan_counts add column if not exists notes text;
 
 alter table public.scan_counts enable row level security;
 revoke all on public.scan_counts from anon, authenticated;
