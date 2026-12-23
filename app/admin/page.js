@@ -368,11 +368,78 @@ function SubmissionCard({ sub, onDone, onSignedOut }) {
   );
 }
 
+function formatShortDate(dateStr) {
+  const [y, m, d] = String(dateStr).split("-").map(Number);
+  if (!y || !m || !d) return dateStr;
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+}
+
+// Events approved in the last week, each with an "Undo approval" button that
+// takes it off the calendar and puts it back in the waiting list.
+function RecentlyApproved({ items, onUndone, onSignedOut }) {
+  const [busyKey, setBusyKey] = useState("");
+  const [error, setError] = useState("");
+
+  if (!items || items.length === 0) return null;
+
+  async function handleUndo(item) {
+    const key = item.ids.join(",");
+    const what = item.dates.length > 1 ? `all ${item.dates.length} dates of "${item.title}"` : `"${item.title}"`;
+    if (!window.confirm(`Take ${what} off the calendar and put it back in the waiting list?`)) return;
+    setBusyKey(key);
+    setError("");
+    const r = await postJson("/api/admin/unapprove", { ids: item.ids });
+    setBusyKey("");
+    if (r.status === 401) return onSignedOut();
+    if (!r.ok) return setError(r.data.error || "Couldn't undo that one.");
+    const extra = r.data.otherDates && r.data.otherDates.length > 0 ? ` It had ${r.data.otherDates.length + 1} dates; only the first (${formatShortDate(item.dates[0].date)}) is in the waiting list.` : "";
+    onUndone(`Taken off the calendar and put back in the waiting list: ${r.data.title || item.title}.${extra}`);
+  }
+
+  return (
+    <div style={{ marginTop: 34 }}>
+      <strong style={{ fontFamily: "'Barlow Condensed', sans-serif", textTransform: "uppercase", letterSpacing: "0.06em", fontSize: 15 }}>Recently approved</strong>
+      <p style={{ fontSize: 13.5, color: C.muted, margin: "4px 0 12px" }}>
+        From the last 7 days. Approved something by mistake? Undo takes it off the calendar and puts it back in the waiting list, where you can fix it or reject it.
+      </p>
+      {error && <p style={{ color: C.red, fontSize: 14.5, margin: "0 0 10px" }}>{error}</p>}
+      {items.map((item) => {
+        const key = item.ids.join(",");
+        const busy = busyKey === key;
+        const first = item.dates[0];
+        return (
+          <div key={key} style={{ background: C.card, border: `1.5px solid ${C.tan}`, borderRadius: 4, padding: "12px 14px", marginBottom: 10 }}>
+            <div style={{ fontWeight: 600 }}>{item.title}</div>
+            <div style={{ fontSize: 13.5, color: C.muted, margin: "2px 0 8px" }}>
+              {formatShortDate(first.date)}
+              {first.time ? ` · ${first.time}` : ""}
+              {item.dates.length > 1 ? ` · +${item.dates.length - 1} more date${item.dates.length > 2 ? "s" : ""}` : ""}
+              {item.town ? ` · ${item.town}` : ""}
+              <br />
+              Approved {formatSubmitted(item.created_at)}
+            </div>
+            <button type="button" onClick={() => handleUndo(item)} disabled={busyKey !== ""} style={{ ...buttonStyle("reject", busyKey !== ""), padding: "9px 12px", fontSize: 15 }}>
+              {busy ? "Undoing…" : "Undo approval"}
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function AdminPage() {
   const [phase, setPhase] = useState("loading"); // "loading", "login" or "ready"
   const [subs, setSubs] = useState([]);
+  const [recent, setRecent] = useState([]);
   const [banner, setBanner] = useState("");
   const [loadError, setLoadError] = useState("");
+
+  // The recently-approved list is a convenience: if it can't load, the page still works.
+  const loadRecent = useCallback(async () => {
+    const r = await callApi("/api/admin/recent");
+    setRecent(r.ok && Array.isArray(r.data.recent) ? r.data.recent : []);
+  }, []);
 
   const load = useCallback(async () => {
     setLoadError("");
@@ -388,7 +455,8 @@ export default function AdminPage() {
     }
     setSubs(r.data.submissions || []);
     setPhase("ready");
-  }, []);
+    loadRecent();
+  }, [loadRecent]);
 
   useEffect(() => {
     load();
@@ -397,11 +465,19 @@ export default function AdminPage() {
   function handleDone(id, message) {
     setSubs((list) => list.filter((s) => s.id !== id));
     setBanner(message);
+    loadRecent();
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function handleUndone(message) {
+    setBanner(message);
+    load();
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function handleSignedOut() {
     setSubs([]);
+    setRecent([]);
     setPhase("login");
   }
 
@@ -451,6 +527,8 @@ export default function AdminPage() {
             {subs.map((s) => (
               <SubmissionCard key={s.id} sub={s} onDone={handleDone} onSignedOut={handleSignedOut} />
             ))}
+
+            <RecentlyApproved items={recent} onUndone={handleUndone} onSignedOut={handleSignedOut} />
           </div>
         )}
       </div>
